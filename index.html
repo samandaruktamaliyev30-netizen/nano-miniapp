@@ -38,6 +38,7 @@
   /* Davr */
   .periods { display: grid; grid-template-columns: repeat(4, 1fr); background: var(--card); border-radius: 12px; padding: 3px; gap: 3px; }
   .periods button { border: 0; background: transparent; border-radius: 9px; padding: 8px 0; font-weight: 500; color: var(--muted); cursor: pointer; }
+  .periods button.wide { grid-column: span 2; }
   .periods button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
 
   .days { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: var(--s3) calc(-1 * var(--s4)) 0; padding: 0 var(--s4); scroll-snap-type: x proximity; }
@@ -157,9 +158,12 @@
 
   <div class="periods" role="group" aria-label="Davr">
     <button type="button" data-p="day" aria-pressed="true">Kun</button>
-    <button type="button" data-p="7">7 kun</button>
-    <button type="button" data-p="month">Shu oy</button>
-    <button type="button" data-p="30">30 kun</button>
+    <button type="button" data-p="7">Hafta</button>
+    <button type="button" data-p="30">Oy</button>
+    <button type="button" data-p="90">3 oy</button>
+    <button type="button" data-p="180">6 oy</button>
+    <button type="button" data-p="365">1 yil</button>
+    <button type="button" data-p="all" class="wide">Umumiy</button>
   </div>
   <div id="days" class="days" aria-label="Kunni tanlang"></div>
   <p id="range" class="range num"></p>
@@ -302,7 +306,8 @@ document.querySelectorAll('.periods button').forEach(b => b.onclick = () => {
 
 function currentRange() {
   if (period === 'day') return [day, day];
-  if (period === 'month') return [new Date(today.getFullYear(), today.getMonth(), 1), today];
+  // Umumiy: Meta statistikani ko'pi bilan ~3 yil orqaga beradi, shuning uchun oxirgi 3 yil.
+  if (period === 'all') return [addDays(new Date(today.getFullYear() - 3, today.getMonth(), today.getDate()), 1), today];
   const n = Number(period); return [addDays(today, -(n - 1)), today];
 }
 
@@ -320,7 +325,8 @@ const writeCache = (k, d) => { try { localStorage.setItem(k, JSON.stringify(d));
 
 async function load() {
   const [a, b] = currentRange();
-  $('range').textContent = a.getTime() === b.getTime() ? human(a) + ', ' + a.getFullYear() : human(a) + ' – ' + human(b) + ', ' + b.getFullYear();
+  $('range').textContent = (period === 'all' ? 'Umumiy: ' : '') + (a.getTime() === b.getTime() ? human(a) + ', ' + a.getFullYear()
+    : human(a) + (a.getFullYear() !== b.getFullYear() ? ', ' + a.getFullYear() : '') + ' – ' + human(b) + ', ' + b.getFullYear());
   const my = ++reqSeq;
   const key = cacheKey(a, b);
   const old = readCache(key);
